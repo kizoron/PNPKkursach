@@ -14,8 +14,24 @@ namespace Project.UI
         {
             while (true)
             {
-                Console.WriteLine("Все работает!");
-                Console.ReadKey();
+                Console.Clear();
+                Console.WriteLine("\t --- Главное меню ---");
+                Console.WriteLine("1. Поиск/Сортировка данных");
+                Console.WriteLine("2. Редактирование данных данных");
+                Console.WriteLine("3. Расчет зарплаты сотрудников");
+                Console.WriteLine("4. Составить ведомость поулчения з/п");
+                Console.WriteLine("5. Статистика зарплаты сотрудников");
+
+
+                string input = Console.ReadLine();
+
+                switch (input)
+                {
+                    case "1":
+                        UISearchSort.SearchSortMenu(employees);
+                        break;
+                }
+                
             }
         }
     }
