@@ -24,7 +24,7 @@ namespace Project.UI
                 Console.WriteLine("\n5. Сортировка по ФИО сотрудников");
                 Console.WriteLine("6. Сортировка по дате рождения");
                 Console.WriteLine("7. Сортировка по названию отдела");
-                Console.WriteLine("8. Выход");
+                Console.WriteLine("8. Назад");
 
                 string input = Console.ReadLine();
 
@@ -75,6 +75,8 @@ namespace Project.UI
                         if (list.Count > 0)
                         {
                             OutputSorted(list);
+                            Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
+                            Console.ReadKey();
                         }
                         else
                         {
@@ -87,14 +89,20 @@ namespace Project.UI
                     case "5":
                         employees = employees.OrderBy(e => e.FullName).ToList();
                         OutputSorted(employees);
+                        Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
+                        Console.ReadKey();
                         break;
                     case "6":
                         employees = employees.OrderBy(e => e.BirthDate).ToList();
                         OutputSorted(employees);
+                        Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
+                        Console.ReadKey();
                         break;
                     case "7":
                         employees = employees.OrderBy(e => e.Department).ToList();
                         OutputSorted(employees);
+                        Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
+                        Console.ReadKey();
                         break;
                     case "8":
                         return;
@@ -102,7 +110,7 @@ namespace Project.UI
             }
         }
 
-        static void OutputSorted(List<Employee> list)
+        public static void OutputSorted(List<Employee> list)
         {
             Console.Clear();
 
@@ -117,8 +125,6 @@ namespace Project.UI
                     e.Id, e.FullName, e.BirthDate.ToString("dd.MM.yyyy"), e.Gender, e.Address, e.Department, e.Position, e.Salary, e.HireDate.ToString("dd.MM.yyyy"));
             }
             Console.WriteLine(new string('-', 162));
-            Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
-            Console.ReadKey();
         }
 
 

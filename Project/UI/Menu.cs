@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+
 namespace Project.UI
 {
     public class UI
@@ -17,10 +18,11 @@ namespace Project.UI
                 Console.Clear();
                 Console.WriteLine("\t --- Главное меню ---");
                 Console.WriteLine("1. Поиск/Сортировка данных");
-                Console.WriteLine("2. Редактирование данных данных");
+                Console.WriteLine("2. Редактирование данных");
                 Console.WriteLine("3. Расчет зарплаты сотрудников");
                 Console.WriteLine("4. Составить ведомость поулчения з/п");
                 Console.WriteLine("5. Статистика зарплаты сотрудников");
+                Console.WriteLine("6. Выход");
 
 
                 string input = Console.ReadLine();
@@ -30,6 +32,11 @@ namespace Project.UI
                     case "1":
                         UISearchSort.SearchSortMenu(employees);
                         break;
+                    case "2":
+                        UIRedact.RedactMenu(employees, departments, positions);
+                        break;
+
+
                 }
                 
             }

@@ -75,9 +75,10 @@ namespace Project.Data
                 {
                     if (departments.Exists(d => d.DepartmentName == positionInfo[0]))
                     {
+                        Department dept = departments.First(d => d.DepartmentName == positionInfo[0]);
                         Position position = new()
                         {
-                            DepartmentName = departments[0],
+                            DepartmentName = dept,
                             DepartmentPosition = positionInfo[1],
                         };
 
@@ -96,5 +97,51 @@ namespace Project.Data
 
             return positions;
         }
+
+        public static void SaveEmployees(List<Employee> employees)
+        {
+            string path = Path.Combine("..", "..", "..", "Info", "employee.txt");
+
+            var lines = new List<string>();
+            foreach (Employee employee in employees)
+            {
+                string line = $"{employee.Id:D3};{employee.FullName};" +
+                              $"{employee.BirthDate:dd.MM.yyyy};{employee.Gender};" +
+                              $"{employee.Address};{employee.Department};" +
+                              $"{employee.Position};{employee.Salary};{employee.HireDate:dd.MM.yyyy}";
+                lines.Add(line);
+            }
+
+            File.WriteAllLines(path, lines);
+        }
+
+        public static void SaveDepartments(List<Department> departments)
+        {
+            string path = Path.Combine("..", "..", "..", "Info", "department.txt");
+
+            var lines = new List<string>();
+            foreach (Department department in departments)
+            {
+                string line = department.DepartmentName;
+                lines.Add(line);
+            }
+
+            File.WriteAllLines(path, lines);
+        }
+
+        public static void SavePositions(List<Position> positions)
+        {
+            string path = Path.Combine("..", "..", "..", "Info", "position.txt");
+
+            var lines = new List<string>();
+            foreach (Position position in positions)
+            {
+                string line = $"{position.DepartmentName.DepartmentName};{position.DepartmentPosition}";
+                lines.Add(line);
+            }
+
+            File.WriteAllLines(path, lines);
+        }
+
     }
 }
