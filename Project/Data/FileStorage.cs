@@ -1,9 +1,10 @@
-﻿using System;
+﻿using Project.Models;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Project.Models;
 
 namespace Project.Data
 {
@@ -140,6 +141,20 @@ namespace Project.Data
                 lines.Add(line);
             }
 
+            File.WriteAllLines(path, lines);
+        }
+
+        public static void SaveSalaryCalculation(string[] salaryLines, string totalLine)
+        {
+            string path = Path.Combine("..", "..", "..", "Info", "salary.txt");
+
+            var lines = new List<string>();
+            foreach (string line in salaryLines)
+            {
+                lines.Add(line);
+            }
+
+            lines.Add(totalLine);
             File.WriteAllLines(path, lines);
         }
 

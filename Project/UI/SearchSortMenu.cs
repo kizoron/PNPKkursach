@@ -59,6 +59,8 @@ namespace Project.UI
                                 if (!DateTime.TryParse(inputSearch, out DateTime targetDate))
                                 {
                                     Console.WriteLine("Неверный формат даты. Используйте дд.мм.гггг");
+                                    Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
+                                    Console.ReadKey();
                                     break;
                                 }
                                 if (e.HireDate > targetDate)
