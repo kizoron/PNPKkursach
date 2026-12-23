@@ -30,15 +30,15 @@ namespace Project.Data
                         Address = employeeInfo[4],
                         Department = employeeInfo[5],
                         Position = employeeInfo[6],
-                        Salary = decimal.Parse(employeeInfo[7]),
+                        Salary = decimal.Parse(employeeInfo[7], System.Globalization.CultureInfo.InvariantCulture),
                         HireDate = DateTime.Parse(employeeInfo[8])
                     };
 
                     employees.Add(employee);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    Console.WriteLine("Неверно введены данные в строчке: " + i);
+                    Console.WriteLine($"Ошибка в строке {i + 1}: {ex.Message}");
                 }
             }
 
@@ -108,8 +108,9 @@ namespace Project.Data
             {
                 string line = $"{employee.Id:D3};{employee.FullName};" +
                               $"{employee.BirthDate:dd.MM.yyyy};{employee.Gender};" +
-                              $"{employee.Address};{employee.Department};" +
-                              $"{employee.Position};{employee.Salary};{employee.HireDate:dd.MM.yyyy}";
+                              $"{employee.Address};{employee.Department};{employee.Position};" +
+                              $"{employee.Salary.ToString(System.Globalization.CultureInfo.InvariantCulture)};" +
+                              $"{employee.HireDate:dd.MM.yyyy}";
                 lines.Add(line);
             }
 

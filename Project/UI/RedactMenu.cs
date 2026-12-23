@@ -20,21 +20,42 @@ namespace Project.UI
             Console.WriteLine("3. Редактирование должностей");
             Console.WriteLine("4. Назад");
 
-            string inputModel = Console.ReadLine();
+            string inputModel = Console.ReadLine() ?? "";
+
+            if (inputModel == "4")
+                return;
 
             Console.WriteLine("1. Добавление записи");
             Console.WriteLine("2. Редактирование записи");
             Console.WriteLine("3. Удаление записи");
 
-            string inputOperation = Console.ReadLine();
+            string inputOperation = Console.ReadLine() ?? "";
 
             switch (inputModel)
             {
                 case "1": // employee
                     if (inputOperation == "1")
                     {
-                        employees.Add(AddNewEmployee(departments, positions));
-                        FileStorage.SaveEmployees(employees);
+                        Employee newEmployee = AddNewEmployee(departments, positions);
+
+                        string login = "user" + newEmployee.Id.ToString("D3");
+                        Console.Write("Введите пароль для учётной записи сотрудника: ");
+                        string password = Console.ReadLine() ?? "";
+                        if (UserStorage.CreateUser(login, password, UserRole.User, newEmployee.Id.ToString("D3")))
+                        {
+                            employees.Add(newEmployee);
+                            FileStorage.SaveEmployees(employees);
+
+                            Console.WriteLine($"Сотрудник добавлен. Сохраните данные." +
+                                $"\n Логин: {login}" +
+                                $"\n Пароль {password}");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Не удалось создать учётную запись. Сотрудник не добавлен.");
+                        }
+
+                        Console.ReadKey();
                     }
                     else if (inputOperation == "2")
                     {
@@ -61,6 +82,9 @@ namespace Project.UI
                         int index = employees.FindIndex(e => e.Id.ToString() == inputID);
                         if (index >= 0)
                         {
+                            int employeeId = employees[index].Id;
+                            UserStorage.DeleteUserByEmployeeId(employeeId);
+
                             employees.RemoveAt(index);
                             FileStorage.SaveEmployees(employees);
                         }
@@ -95,7 +119,7 @@ namespace Project.UI
                     }
                     else if (inputOperation == "2")
                     {
-                        EditDepartment(employees, departments);
+                        EditDepartment(employees, departments, positions);
                     }
                     else if (inputOperation == "3")
                     {
@@ -105,7 +129,7 @@ namespace Project.UI
                         {
                             Console.WriteLine($"{i + 1}. {departments[i].DepartmentName}");
                         }
-                        string input = Console.ReadLine();
+                        string input = Console.ReadLine() ?? "";
                         if (int.TryParse(input, out int inputID) && inputID > 0 && inputID <= departments.Count)
                         {
                             if (!employees.Exists(e => e.Department == departments[inputID - 1].DepartmentName))
@@ -130,7 +154,7 @@ namespace Project.UI
                         {
                             Console.WriteLine($"{i + 1}. {departments[i].DepartmentName}");
                         }
-                        string inputDepartment = Console.ReadLine();
+                        string inputDepartment = Console.ReadLine() ?? "";
 
                         if (int.TryParse(inputDepartment, out int inputID) && inputID > 0 && inputID <= departments.Count)
                         {
@@ -161,7 +185,7 @@ namespace Project.UI
                         {
                             Console.WriteLine($"{i + 1}. {positions[i].DepartmentPosition}");
                         }
-                        string input = Console.ReadLine();
+                        string input = Console.ReadLine() ?? "";
                         if (int.TryParse(input, out int inputID) && inputID > 0 && inputID <= positions.Count)
                         {
                             if (!employees.Exists(e => e.Position == positions[inputID - 1].DepartmentPosition))
@@ -188,7 +212,7 @@ namespace Project.UI
             {
                 Console.WriteLine($"{i + 1}. {positions[i].DepartmentPosition}");
             }
-            string input = Console.ReadLine();
+            string input = Console.ReadLine() ?? "";
             if (int.TryParse(input, out int inputID) && inputID > 0 && inputID <= positions.Count)
             {
                 Console.WriteLine($"Введите новое название должности (старое название: {positions[inputID - 1].DepartmentPosition}):");
@@ -206,7 +230,7 @@ namespace Project.UI
             }
         }
 
-        private static void EditDepartment(List<Employee> employees, List<Department> departments)
+        private static void EditDepartment(List<Employee> employees, List<Department> departments, List<Position> positions)
         {
             Console.Clear();
             Console.WriteLine("Введите номер отдела для редактирования:");
@@ -214,7 +238,7 @@ namespace Project.UI
             {
                 Console.WriteLine($"{i + 1}. {departments[i].DepartmentName}");
             }
-            string input = Console.ReadLine();
+            string input = Console.ReadLine() ?? "";
             if (int.TryParse(input, out int inputID) && inputID > 0 && inputID <= departments.Count)
             {
                 Console.WriteLine($"Введите новое название отдела (старое название: {departments[inputID - 1].DepartmentName}):");
@@ -223,6 +247,12 @@ namespace Project.UI
                 {
                     foreach (Employee emp in employees.Where(e => e.Department == departments[inputID - 1].DepartmentName))
                         emp.Department = inputDepartment;
+
+                    foreach (Position position in positions.Where(p =>
+                        p.DepartmentName.DepartmentName == departments[inputID - 1].DepartmentName))
+                    {
+                        position.DepartmentName.DepartmentName = inputDepartment;
+                    }
 
                     departments[inputID - 1].DepartmentName = inputDepartment;
 
@@ -361,7 +391,7 @@ namespace Project.UI
                     Console.WriteLine("Введите ФИО сотрудника:");
                     Console.WriteLine($"Текущее ФИО: {employee.FullName}. Чтобы оставить нажмите Enter...");
 
-                    string inputFullName = Console.ReadLine();
+                    string inputFullName = Console.ReadLine() ?? "";
                     if (!string.IsNullOrWhiteSpace(inputFullName))
                     {
                         employee.FullName = inputFullName;
@@ -370,7 +400,7 @@ namespace Project.UI
                     Console.WriteLine("Введите дату рождения (дд.мм.гггг):");
                     Console.WriteLine($"Текущая дата: {employee.BirthDate:dd.MM.yyyy}. Чтобы оставить нажмите Enter...");
 
-                    string inputBirthDate = Console.ReadLine();
+                    string inputBirthDate = Console.ReadLine() ?? "";
                     if (!string.IsNullOrWhiteSpace(inputBirthDate))
                     {
                         if (!DateTime.TryParse(inputBirthDate, out DateTime birthDate))
@@ -385,8 +415,8 @@ namespace Project.UI
                     Console.WriteLine("Введите пол сотрудника М/Ж:");
                     Console.WriteLine($"Текущий пол: {employee.Gender}. Чтобы оставить нажмите Enter...");
 
-                    string gender = (Console.ReadLine()).Trim().ToUpper();
-                    if (!string.IsNullOrWhiteSpace(inputBirthDate))
+                    string gender = (Console.ReadLine() ?? "").Trim().ToUpper();
+                    if (!string.IsNullOrWhiteSpace(gender))
                     {
                         if (gender != "М" && gender != "Ж")
                         {
@@ -400,7 +430,7 @@ namespace Project.UI
                     Console.WriteLine("Введите адрес жительства сотрудника (г. ****, ул. ***, д. **, кв. **):");
                     Console.WriteLine($"Текущий адрес: {employee.Address}. Чтобы оставить нажмите Enter...");
 
-                    string inputAddress = Console.ReadLine();
+                    string inputAddress = Console.ReadLine() ?? "";
                     if (!string.IsNullOrWhiteSpace(inputAddress))
                     {
                         employee.Address = inputAddress;
@@ -444,7 +474,7 @@ namespace Project.UI
                     for (int i = 0; i < availablePositions.Count; i++)
                         Console.WriteLine($"{i + 1}. {availablePositions[i].DepartmentPosition}");
 
-                    string posInput = Console.ReadLine();
+                    string posInput = Console.ReadLine() ?? "";
                     if (!string.IsNullOrWhiteSpace(posInput))
                     {
                         if (!int.TryParse(posInput, out int inputPosition) ||
@@ -461,7 +491,7 @@ namespace Project.UI
                     Console.WriteLine("Введите з/п сотрудника:");
                     Console.WriteLine($"Текущая з/п: {employee.Salary}. Чтобы оставить нажмите Enter...");
 
-                    string inputSalary = Console.ReadLine();
+                    string inputSalary = Console.ReadLine() ?? "";
                     if (!string.IsNullOrWhiteSpace(inputSalary))
                     {
                         employee.Salary = decimal.Parse(inputSalary ?? "");
@@ -470,7 +500,7 @@ namespace Project.UI
                     Console.WriteLine("Введите дату трудоустройства (дд.мм.гггг):");
                     Console.WriteLine($"Текущая дата: {employee.HireDate:dd.MM.yyyy}. Чтобы оставить нажмите Enter...");
 
-                    string HireDate = Console.ReadLine();
+                    string HireDate = Console.ReadLine() ?? "";
                     if (!string.IsNullOrWhiteSpace(HireDate))
                     {
                         if (!DateTime.TryParse(HireDate, out DateTime hireDate))
@@ -480,6 +510,25 @@ namespace Project.UI
                             continue;
                         }
                         employee.HireDate = hireDate;
+                    }
+
+                    Console.Write("Изменить пароль учётной записи? (д/н): ");
+                    string answer = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                    if (answer == "д")
+                    {
+                        Console.Write("Введите новый пароль: ");
+                        string newPassword = Console.ReadLine() ?? "";
+
+                        if (UserStorage.ChangePasswordByEmployeeId(
+                            employee.Id, newPassword))
+                        {
+                            Console.WriteLine("Пароль успешно изменён.");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Не удалось изменить пароль.");
+                        }
                     }
 
                     return employee;

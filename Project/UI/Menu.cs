@@ -1,14 +1,9 @@
 ﻿using Project.Models;
+using Project.Data;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Diagnostics.Metrics;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml;
-using Project.Data;
-
+using System.IO;
 
 namespace Project.UI
 {
@@ -19,16 +14,18 @@ namespace Project.UI
             while (true)
             {
                 Console.Clear();
+
                 Console.WriteLine("\t --- Главное меню ---");
                 Console.WriteLine("1. Поиск/Сортировка данных");
                 Console.WriteLine("2. Редактирование данных");
                 Console.WriteLine("3. Расчет зарплаты сотрудников");
-                Console.WriteLine("4. Составить ведомость поулчения з/п");
+                Console.WriteLine("4. Составить ведомость получения з/п");
                 Console.WriteLine("5. Статистика зарплаты сотрудников");
-                Console.WriteLine("6. Выход");
+                Console.WriteLine("6. Справка о программе и авторе");
+                Console.WriteLine("7. Экспорт данных в Excel");
+                Console.WriteLine("8. Выход");
 
-
-                string input = Console.ReadLine();
+                string input = Console.ReadLine() ?? "";
 
                 switch (input)
                 {
@@ -44,208 +41,286 @@ namespace Project.UI
                         SalaryCalculation(employees);
                         break;
 
-                    case "4":                      
-                        string path = Path.Combine("..", "..", "..", "Info", "salary.txt");
-
-                        if (File.Exists(path))
-                        {
-                            StatementByDepartments(employees, departments);
-                        }
-                        else
-                        {
-                            Console.WriteLine("Сначало необходимо сделать расчет зарплаты!");
-                            Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
-                            Console.ReadKey();
-                        }
+                    case "4":
+                        StatementByDepartments(employees, departments);
                         break;
 
                     case "5":
-                        path = Path.Combine("..", "..", "..", "Info", "salary.txt");
-
-                        if (File.Exists(path))
-                        {
-                            SalaryStatistics(employees, departments);
-                        }
-                        else
-                        {
-                            Console.WriteLine("Сначало необходимо сделать расчет зарплаты!");
-                            Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
-                            Console.ReadKey();
-                        }
+                        SalaryStatistics(employees, departments);
                         break;
 
+                    case "6":
+                        HelpMenu.Show();
+                        break;
 
+                    case "7":
+                        ExportMenu(employees, departments);
+                        break;
 
-
+                    case "8":
+                        return;
                 }
-
             }
         }
 
-        static void SalaryCalculation(List<Employee> employees)
+        //вычисляет стаж в полных годах
+        private static int CalculateExperience(DateTime hireDate)
         {
-            Console.WriteLine("Расчет заработной платы");
-            Console.WriteLine(new string('-', 115));
-            Console.WriteLine($"| {"ID",-5} | {"ФИО",-30} | {"Стаж",-5} | {"Оклад",-10} | " +
-                $"{"Премия",-10} | {"Начислено",-10} | {"Удержано",-10} | {"К выдаче",-10} |");
-            Console.WriteLine(new string('-', 115));
+            DateTime today = DateTime.Today;
 
-            employees = employees.OrderBy(e => e.FullName).ToList();
+            int experience = today.Year - hireDate.Year;
 
-            decimal totalBonus = 0;
-            decimal totalWithheld = 0;
-            decimal totalTotal = 0;
-
-            string[] salaryLines = new string[employees.Count];
-            for (int i = 0; i < employees.Count; i++)
+            if (hireDate.Date > today.AddYears(-experience))
             {
-                int experience = DateTime.Today.Year - employees[i].HireDate.Year;
-
-                decimal bonus = 0;
-                if (experience  < 2)
-                {
-                    bonus = 0;
-                }
-                else if (experience > 2 && experience < 5)
-                {
-                    bonus = 0.2m * employees[i].Salary;
-                }
-                else if (experience >= 5 && experience < 10)
-                {
-                    bonus = 0.4m * employees[i].Salary;
-                }
-                else if (experience >= 10)
-                {
-                    bonus = 0.5m * employees[i].Salary;
-                }
-                totalBonus += bonus;
-
-                decimal withheld = (bonus + employees[i].Salary) * 0.13m;
-                totalWithheld += withheld;
-                decimal total = bonus + employees[i].Salary - withheld;
-                totalTotal += total;
-
-                salaryLines[i] = $"| {employees[i].Id,-5} | {employees[i].FullName,-30} | {experience,-5} | " +
-                    $"{employees[i].Salary,-10:N2} | {bonus,-10:N2} | {bonus + employees[i].Salary,-10:N2} | " +
-                    $"{withheld,-10:N2} | {total,-10:N2} |";
-
-                Console.WriteLine(new string('-', 115));
-                Console.WriteLine(salaryLines[i]);
-
+                experience--;
             }
 
+            return experience;
+        }
+
+        // Рассчитывает размер премии
+        private static decimal CalculateBonus(decimal salary, int experience)
+        {
+            if (experience < 3)
+                return 0;
+
+            if (experience <= 5)
+                return salary * 0.2m;
+
+            if (experience <= 10)
+                return salary * 0.4m;
+
+            return salary * 0.5m;
+        }
+
+        private static List<SalaryResult> CalculateSalaryResults(List<Employee> employees)
+        {
+            List<SalaryResult> results = new();
+
+            foreach (Employee employee in employees)
+            {
+                int experience = CalculateExperience(employee.HireDate);
+
+                decimal bonus = CalculateBonus(employee.Salary, experience);
+
+                decimal accrued = employee.Salary + bonus;
+
+                decimal tax = accrued * 0.13m;
+
+                decimal netSalary = accrued - tax;
+
+                SalaryResult result = new()
+                {
+                    Employee = employee,
+                    Experience = experience,
+                    BaseSalary = employee.Salary,
+                    Bonus = bonus,
+                    Accrued = accrued,
+                    Tax = tax,
+                    NetSalary = netSalary
+                };
+
+                results.Add(result);
+            }
+
+            return results;
+        }
+
+        private static void SalaryCalculation(List<Employee> employees)
+        {
+            Console.Clear();
+
+            Console.WriteLine("Расчет заработной платы");
             Console.WriteLine(new string('-', 115));
-            string totalLine = $"| {"Итого: ",72} | {totalBonus,-10:N2} | {totalWithheld,-10:N2} | {totalTotal,-10:N2} |";
+            Console.WriteLine(
+                $"| {"ID",-5} | {"ФИО",-30} | {"Стаж",-5} | " +
+                $"{"Оклад",-10} | {"Премия",-10} | {"Начислено",-10} | " +
+                $"{"Удержано",-10} | {"К выдаче",-10} |");
+
+            Console.WriteLine(new string('-', 115));
+
+            List<SalaryResult> results = CalculateSalaryResults(employees);
+
+            results = results
+                .OrderBy(r => r.Employee.FullName)
+                .ToList();
+
+            decimal totalBonus = 0;
+            decimal totalTax = 0;
+            decimal totalNetSalary = 0;
+
+            string[] salaryLines = new string[results.Count];
+
+            for (int i = 0; i < results.Count; i++)
+            {
+                SalaryResult result = results[i];
+
+                totalBonus += result.Bonus;
+                totalTax += result.Tax;
+                totalNetSalary += result.NetSalary;
+
+                salaryLines[i] =
+                    $"| {result.Employee.Id,-5} | " +
+                    $"{result.Employee.FullName,-30} | " +
+                    $"{result.Experience,-5} | " +
+                    $"{result.BaseSalary,-10:N2} | " +
+                    $"{result.Bonus,-10:N2} | " +
+                    $"{result.Accrued,-10:N2} | " +
+                    $"{result.Tax,-10:N2} | " +
+                    $"{result.NetSalary,-10:N2} |";
+
+                Console.WriteLine(salaryLines[i]);
+                Console.WriteLine(new string('-', 115));
+            }
+
+            string totalLine =
+                $"| {"Итого:",72} | {totalBonus,-10:N2} | " +
+                $"{totalTax,-10:N2} | {totalNetSalary,-10:N2} |";
+
             Console.WriteLine(totalLine);
             Console.WriteLine(new string('-', 115));
 
             FileStorage.SaveSalaryCalculation(salaryLines, totalLine);
 
-            Console.WriteLine("Данные сохранены в текстовый файл. Чтобы продолжить нажмите любую кнопку...");
+            Console.WriteLine(
+                "Данные сохранены в текстовый файл. Нажмите любую кнопку...");
             Console.ReadKey();
         }
 
-        static void StatementByDepartments(List<Employee> employees, List<Department> departments)
+        // Формирование ведомости по отделам
+        private static void StatementByDepartments(List<Employee> employees, List<Department> departments)
         {
             Console.Clear();
 
-            string path = Path.Combine("..", "..", "..", "Info", "salary.txt");
-            string[] lines = File.ReadAllLines(path);
+            List<SalaryResult> results = CalculateSalaryResults(employees);
 
-            for (int i = 0; i < departments.Count; i++) // каждый отедел
+            foreach (Department department in departments)
             {
-                Console.WriteLine(new string('-', 67));
-                Console.WriteLine($"| {"Отдел: ",-10} | {departments[i].DepartmentName,-50} |");
-                Console.WriteLine(new string('-', 67));
-                Console.WriteLine($"| {"ID",-5} | {"ФИО",-30} | {"Сумма",-10} | {"Подпись",-9} |");
-                Console.WriteLine(new string('-', 67));
+                Console.WriteLine(new string('-', 75));
+                Console.WriteLine($"| Отдел: {department.DepartmentName, -64} |");
+                Console.WriteLine(new string('-', 75));
+                Console.WriteLine(
+                    $"| {"ID",-5} | {"ФИО",-30} | {"Сумма",-15} | {"Подпись",-12} |");
+                Console.WriteLine(new string('-', 75));
 
                 decimal totalSalary = 0;
-                for (int j = 0; j < employees.Count; j++) // ищет среди всех сотрудников
+
+                var departmentEmployees = results
+                    .Where(r => r.Employee.Department == department.DepartmentName)
+                    .OrderBy(r => r.Employee.FullName);
+
+                foreach (SalaryResult result in departmentEmployees)
                 {
-                    if (employees[j].Department == departments[i].DepartmentName) // у кого совпадает отдел
-                    {
-                        foreach (string line in lines) // из списка зарплат
-                        {
-                            if (employees[j].Id.ToString() == line.Substring(2, 3)) // данные о сотрудника по айди
-                            {
-                                string[] splittedLine = line.Split("|");
+                    totalSalary += result.NetSalary;
 
-                                decimal salary = decimal.Parse(splittedLine[8].Trim());
-                                totalSalary += salary;
-
-                                Console.WriteLine($"| {employees[j].Id,-5} | {employees[j].FullName,-30} | {salary,-10} | {"",-9} |");
-                                Console.WriteLine(new string('-', 67));
-                            }
-                        }
-                    }
+                    Console.WriteLine(
+                        $"| {result.Employee.Id,-5} | " +
+                        $"{result.Employee.FullName,-30} | " +
+                        $"{result.NetSalary,-15:N2} | {"",-12} |");
                 }
 
-                Console.WriteLine($"| {"Итого: ",38} | {totalSalary,-10} | {"Подпись",-9} |");
-                Console.WriteLine(new string('-', 67));
+                Console.WriteLine(new string('-', 75));
+                Console.WriteLine(
+                    $"| {"Итого:",38} | {totalSalary,-15:N2} | {"",-12} |");
+                Console.WriteLine(new string('-', 75));
                 Console.WriteLine();
             }
 
-            Console.WriteLine("Чтобы продолжить нажмите любую кнопку...");
+            Console.WriteLine("Нажмите любую кнопку чтобы продолжить...");
             Console.ReadKey();
         }
 
-        static void SalaryStatistics(List<Employee> employees, List<Department> departments)
+        // Статистика заработной платы по отделам
+        private static void SalaryStatistics(List<Employee> employees, List<Department> departments)
         {
             Console.Clear();
 
-            string path = Path.Combine("..", "..", "..", "Info", "salary.txt");
-            string[] lines = File.ReadAllLines(path);
+            List<SalaryResult> results = CalculateSalaryResults(employees);
 
-            for (int i = 0; i < departments.Count; i++) // каждый отдел
+            foreach (Department department in departments)
             {
-                Console.WriteLine("Отдел: " + departments[i].DepartmentName);
+                var departmentEmployees = results
+                    .Where(r => r.Employee.Department == department.DepartmentName)
+                    .ToList();
 
-                decimal totalSalary = 0;
-                decimal minimalSalary = decimal.MaxValue;
-                decimal maximalSalary = 0;
+                Console.WriteLine($"Отдел: {department.DepartmentName}");
 
-                int employeeCount = 0;
-                for (int j = 0; j < employees.Count; j++) // ищет среди сотрудников
+                if (departmentEmployees.Count == 0)
                 {
-                    if (employees[j].Department == departments[i].DepartmentName) // тех кто им принадлежит.
-                    {
-                        foreach (string line in lines) // из списка зарплат
-                        {
-                            if (employees[j].Id.ToString() == line.Substring(2, 3)) // ищется тот самый сотрудник
-                            {
-                                string[] splittedLine = line.Split("|");
-
-                                decimal salary = decimal.Parse(splittedLine[8].Trim());
-                                totalSalary += salary;
-
-                                if (salary > maximalSalary)
-                                {
-                                    maximalSalary = salary;
-                                }
-                                if (salary < minimalSalary)
-                                {
-                                    minimalSalary = salary;
-                                }
-
-                                employeeCount++;
-                            }
-                        }
-                    }
+                    Console.WriteLine("В отделе нет сотрудников.");
+                    Console.WriteLine();
+                    continue;
                 }
 
-                Console.WriteLine("Максимальная зарплата: " + maximalSalary);
-                Console.WriteLine("Средняя зарплата: " + (totalSalary / employeeCount));
-                Console.WriteLine("Максимальная зарплата: " + minimalSalary);
+                decimal minSalary = departmentEmployees.Min(r => r.NetSalary);
+
+                decimal maxSalary = departmentEmployees.Max(r => r.NetSalary);
+
+                decimal averageSalary = departmentEmployees.Average(r => r.NetSalary);
+
+                Console.WriteLine($"Минимальная зарплата: {minSalary:N2}");
+                Console.WriteLine($"Максимальная зарплата: {maxSalary:N2}");
+                Console.WriteLine($"Средняя зарплата: {averageSalary:N2}");
+
                 Console.WriteLine();
             }
 
-            Console.WriteLine($"Чтобы продолжить нажмите любую кнопку...");
+            Console.WriteLine("Нажмите любую кнопку чтобы продолжить...");
             Console.ReadKey();
         }
 
+        // Меню экспорта данных в Excel
+        private static void ExportMenu(
+            List<Employee> employees,
+            List<Department> departments)
+        {
+            while (true)
+            {
+                Console.Clear();
 
+                Console.WriteLine("--- Экспорт данных в Excel ---");
+                Console.WriteLine("1. Экспорт расчёта заработной платы");
+                Console.WriteLine("2. Экспорт статистики по отделам");
+                Console.WriteLine("3. Назад");
 
-    }
+                string input = Console.ReadLine() ?? "";
+
+                switch (input)
+                {
+                    case "1":
+                        List<SalaryResult> salaryResults =
+                            CalculateSalaryResults(employees);
+
+                        ExcelExport.ExportSalaryCalculation(salaryResults);
+
+                        Console.WriteLine("Расчёт зарплаты успешно экспортирован.");
+                        Console.WriteLine("Файл: Info/salary_calculation.xlsx");
+                        Console.ReadKey();
+                        break;
+
+                    case "2":
+                        List<SalaryResult> statisticsResults =
+                            CalculateSalaryResults(employees);
+
+                        ExcelExport.ExportSalaryStatistics(
+                            statisticsResults, departments);
+
+                        Console.WriteLine("Статистика успешно экспортирована.");
+                        Console.WriteLine("Файл: Info/salary_statistics.xlsx");
+                        Console.ReadKey();
+                        break;
+
+                    case "3":
+                        return;
+
+                    default:
+                        Console.WriteLine("Неверный пункт меню.");
+                        Console.ReadKey();
+                        break;
+                }
+            }
+        }
+       
+     }
+
 }
-

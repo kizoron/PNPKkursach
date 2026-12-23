@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using Project.Data;
 using Project.UI;
 
@@ -8,19 +9,16 @@ namespace Project
     {
         static void Main(string[] args)
         {
-            string infoEmployeeFile = Path.Combine("..", "..", "..", "Info", "employee.txt"); // относительный путь
-            var employees = Data.FileStorage.LoadEmployees(infoEmployeeFile);
+            string infoEmployeeFile = Path.Combine("..", "..", "..", "Info", "employee.txt");
+            var employees = FileStorage.LoadEmployees(infoEmployeeFile);
 
             string infoDepartmentFile = Path.Combine("..", "..", "..", "Info", "department.txt");
-            var departments = Data.FileStorage.LoadDepartments(infoDepartmentFile);
+            var departments = FileStorage.LoadDepartments(infoDepartmentFile);
 
             string infoPositionFile = Path.Combine("..", "..", "..", "Info", "position.txt");
-            var positions = Data.FileStorage.LoadPosition(infoPositionFile, departments);
+            var positions = FileStorage.LoadPosition(infoPositionFile, departments);
 
-            UI.UI.Menu(employees, departments, positions);
-
-            // 3. Сохраняем при выходе
-            //Data.FileStorage.Save(employees, infoTextFile);
+            LoginMenu.Start(employees, departments, positions);
         }
     }
 }
